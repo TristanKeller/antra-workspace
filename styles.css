@@ -124,6 +124,31 @@ div {
 .antra-infobox td {
 	width: 62%;
 }
+.antra-infobox .infobox-content {
+	display: flex;
+	flex-direction: column;
+	gap: var(--padding);
+}
+.antra-infobox .infobox-category {
+	display: flex;
+	flex-direction: column;
+}
+.antra-infobox .infobox-category-heading {
+	padding: 2px calc(var(--padding) + 6px);
+	color: var(--text-muted);
+	background: var(--background-primary-alt);
+	border-radius: var(--radius-s);
+}
+.antra-infobox .infobox-category-title {
+	margin: 0;
+	padding: 0;
+	border: 0;
+	text-align: center;
+	color: var(--accent-text);
+}
+.antra-infobox .infobox-category-title::after {
+	display: none;
+}
 .antra-infobox tr {
 	background: var(--table-background);
 }

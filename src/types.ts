@@ -29,4 +29,6 @@ export interface TemplateDef {
 export interface AntraSettings {
 	templateFolder: string;
 	capitalizePropertyNames: boolean;
+	groupFrontmatterByTemplate: boolean;
+	showAssignedTemplateName: boolean;
 }

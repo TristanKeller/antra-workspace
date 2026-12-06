@@ -31,7 +31,7 @@ Create a note in the configured folder, then define its properties in YAML front
 name: Character
 species: Human
 mentor:
-allies: []
+allies: "[[]]"
 active: true
 level: 1
 birthdate: 2026-11-20

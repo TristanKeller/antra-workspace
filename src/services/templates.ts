@@ -11,6 +11,11 @@ const LINK_KEY: string = 'antra-template';
 const IMAGE_KEY = 'antra-image';
 const IMAGE_EXT = ['png', 'jpg', 'jpeg', 'gif', 'webp', 'svg', 'avif'];
 
+type InfoboxRow = {
+	category: string;
+	frontmatterKey: Frontmatter;
+	isAssignedTemplate: boolean;
+};
 type Frontmatter = Record<string, unknown>;
 
 export type InfoboxData = NonNullable<
@@ -91,35 +96,57 @@ export class TemplateService implements Service {
 	snapshotSchemas() {
 		this.schemaKeys.clear();
 		for (const t of this.getTemplates()) {
-			this.schemaKeys.set(t.path, Object.keys(this.getSchema(t)));
+			this.schemaKeys.set(
+				t.path,
+				Object.keys(this.flattenSchema(this.getSchema(t))),
+			);
 		}
 	}
 
-	getSchema(template: TFile, previousFiles: TFile[] = []): Frontmatter {
+	getSchema(template: TFile, previousFiles: TFile[] = []): InfoboxRow[] {
 		const fm: Frontmatter = {
 			...(this.plugin.app.metadataCache.getFileCache(template)
 				?.frontmatter ?? {}),
 		};
-		
-		let subTemplate = this.getTemplateOf(template);
+
+		const subTemplate = this.getTemplateOf(template);
+		let categories: InfoboxRow[] = [];
 		if (subTemplate) {
 			if (previousFiles.includes(subTemplate)) {
 				new Notice(
 					`Circular template reference detected: ${subTemplate.path} is already in the chain.`,
 				);
 			} else {
-				const subSchema = this.getSchema(subTemplate, [...previousFiles, template]);
-				for (const [key, value] of Object.entries(subSchema)) {
-					if (!(key in fm)) {
-						fm[key] = value;
-					}
-				}
+				categories = this.getSchema(subTemplate, [
+					...previousFiles,
+					template,
+				]).map((item) => ({ ...item, isAssignedTemplate: false }));
 			}
 		}
 
 		delete fm['position'];
 		delete fm[LINK_KEY];
-		return fm;
+		const inheritedIndex = categories.findIndex(
+			(item) => item.category === template.basename,
+		);
+		const inheritedProperties =
+			inheritedIndex === -1
+				? {}
+				: categories.splice(inheritedIndex, 1)[0]?.frontmatterKey ?? {};
+		categories.unshift({
+			category: template.basename,
+			frontmatterKey: { ...inheritedProperties, ...fm },
+			isAssignedTemplate: true,
+		});
+		return categories;
+	}
+
+	private flattenSchema(categories: InfoboxRow[]): Frontmatter {
+		const schema: Frontmatter = {};
+		for (let i = categories.length - 1; i >= 0; i--) {
+			Object.assign(schema, categories[i]?.frontmatterKey);
+		}
+		return schema;
 	}
 
 	getTemplates(): TFile[] {
@@ -148,7 +175,7 @@ export class TemplateService implements Service {
 	}
 
 	async syncResource(resource: TFile, template: TFile) {
-		const schema = this.getSchema(template);
+		const schema = this.flattenSchema(this.getSchema(template));
 		const schemaKeys = Object.keys(schema);
 
 		const fm = getCachedFrontmatter(this.plugin.app, resource);
@@ -173,7 +200,9 @@ export class TemplateService implements Service {
 	}
 
 	async handleTemplateChanged(template: TFile) {
-		const next = Object.keys(this.getSchema(template));
+		const next = Object.keys(
+			this.flattenSchema(this.getSchema(template)),
+		);
 		const prev = this.schemaKeys.get(template.path);
 		this.schemaKeys.set(template.path, next);
 		if (!prev || prev.length !== next.length) return;
@@ -223,26 +252,49 @@ export class TemplateService implements Service {
         const template = this.getTemplateOf(resource);
         if (!template) return null;
 
-        const schema = this.getSchema(template);
+		const categories = this.getSchema(template);
         const fm = getCachedFrontmatter(this.plugin.app, resource);
+		const owners = new Map<string, string>();
+		for (const { category, frontmatterKey } of categories) {
+			for (const key of Object.keys(frontmatterKey)) {
+				if (!owners.has(key)) owners.set(key, category);
+			}
+		}
 
-        const rows = Object.keys(schema).map(key => {
-			const label = key.replace(/\s*\([^()]*\)\s*$/, '').trim();
-			return {
-				key,
-				label: this.plugin.settings.capitalizePropertyNames
-					? label.charAt(0).toLocaleUpperCase() + label.slice(1)
-					: label,
-				kind: this.getKind(key, schema[key]),
-				value: fm[key] ?? schema[key] ?? null,
-			};
-		});
+		const groupedCategories = categories
+			.map(({ category, frontmatterKey, isAssignedTemplate }) => ({
+				name: category,
+				isAssignedTemplate,
+				rows: Object.entries(frontmatterKey)
+					.filter(([key]) => owners.get(key) === category)
+					.map(([key, defaultValue]) => {
+						const label = key.replace(/\s*\([^()]*\)\s*$/, '').trim();
+						return {
+							key,
+							label: this.plugin.settings.capitalizePropertyNames
+								? label.charAt(0).toLocaleUpperCase() + label.slice(1)
+								: label,
+							kind: this.getKind(key, defaultValue),
+							value: fm[key] ?? defaultValue ?? null,
+						};
+					}),
+			}))
+			.filter((category) => category.rows.length > 0);
+		const infoboxCategories = this.plugin.settings.groupFrontmatterByTemplate
+			? groupedCategories
+			: [
+					{
+						name: '',
+						isAssignedTemplate: false,
+						rows: groupedCategories.flatMap((category) => category.rows),
+					},
+				];
 
         return {
 			title: resource.basename,
 			path: resource.path,
 			image: this.getImageUrl(resource, fm),
-			rows,
+			categories: infoboxCategories,
 		};
     }
 

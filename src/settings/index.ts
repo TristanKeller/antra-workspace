@@ -5,6 +5,8 @@ import { type AntraSettings } from "../types.js";
 export const DEFAULT_SETTINGS: AntraSettings = {
 	templateFolder: "",
 	capitalizePropertyNames: true,
+	groupFrontmatterByTemplate: true,
+	showAssignedTemplateName: true,
 };
 
 export class SettingsTab extends PluginSettingTab {
@@ -33,14 +35,34 @@ export class SettingsTab extends PluginSettingTab {
 
 		items.push({
 			type: 'group',
-			items: [{
-				name: "Capitalize property names",
-				desc: "Capitalize the first letter of property names.",
-				control: {
-					type: 'toggle',
-					key: 'capitalizePropertyNames'
-				}
-			}]
+            name: "Infobox",
+            heading: "Infobox",
+			items: [
+                {
+                    name: "Capitalize property names",
+                    desc: "Capitalize the first letter of property names.",
+                    control: {
+                        type: 'toggle',
+                        key: 'capitalizePropertyNames'
+                    }
+                },
+                {
+                    name: "Group frontmatter by template",
+                    desc: "Display frontmatter properties under the name of the template that defines them.",
+                    control: {
+                        type: 'toggle',
+                        key: 'groupFrontmatterByTemplate'
+                    }
+                },
+                {
+                    name: "Show assigned template name",
+                    desc: "Show the heading for the template directly assigned to the resource.",
+                    control: {
+                        type: 'toggle',
+                        key: 'showAssignedTemplateName'
+                    }
+                }
+            ]
 		});
 
         return items;
@@ -56,6 +78,12 @@ export class SettingsTab extends PluginSettingTab {
         } else if (key === 'capitalizePropertyNames') {
             this.plugin.settings.capitalizePropertyNames =
                 typeof value === 'boolean' ? value : false;
+        } else if (key === 'groupFrontmatterByTemplate') {
+            this.plugin.settings.groupFrontmatterByTemplate =
+                typeof value === 'boolean' ? value : true;
+        } else if (key === 'showAssignedTemplateName') {
+            this.plugin.settings.showAssignedTemplateName =
+                typeof value === 'boolean' ? value : true;
         } else {
             return;
         }

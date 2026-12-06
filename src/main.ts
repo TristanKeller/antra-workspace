@@ -8,6 +8,7 @@ import Infobox from './infobox/InfoBox.svelte';
 import { mount, unmount } from 'svelte';
 import { EditorView } from '@codemirror/view';
 import { createInfoboxProps } from './infobox/props';
+import { InfoboxView } from './infobox/InfoBoxView';
 
 export default class AntraPlugin extends Plugin {
 	public settings: AntraSettings = { ...DEFAULT_SETTINGS };
@@ -87,6 +88,10 @@ export default class AntraPlugin extends Plugin {
 		this.templateService?.snapshotSchemas();
 		window.setTimeout(() => this.renderReadingInfoboxes(), 50);
 		this.app.workspace.iterateAllLeaves((leaf) => {
+			if (leaf.view instanceof InfoboxView) {
+				void leaf.view.refresh();
+				return;
+			}
 			if (!(leaf.view instanceof MarkdownView)) return;
 			const cm = (
 				leaf.view.editor as unknown as { cm?: EditorView }

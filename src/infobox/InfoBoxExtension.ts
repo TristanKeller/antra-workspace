@@ -10,13 +10,28 @@ export const refreshInfobox = StateEffect.define<null>();
 
 class InfoboxWidget extends WidgetType {
     private component: ReturnType<typeof mount> | null = null;
+    private readonly displayOptions: {
+        groupByTemplate: boolean;
+        showAssignedTemplateName: boolean;
+    };
 
     constructor(private data: InfoboxData, private service: TemplateService) {
         super();
+        this.displayOptions = {
+            groupByTemplate: service.plugin.settings.groupFrontmatterByTemplate,
+            showAssignedTemplateName:
+                service.plugin.settings.showAssignedTemplateName,
+        };
     }
 
     eq(other: InfoboxWidget) {
-        return JSON.stringify(this.data) === JSON.stringify(other.data);
+        return (
+            JSON.stringify(this.data) === JSON.stringify(other.data) &&
+            this.displayOptions.groupByTemplate ===
+                other.displayOptions.groupByTemplate &&
+            this.displayOptions.showAssignedTemplateName ===
+                other.displayOptions.showAssignedTemplateName
+        );
     }
 
     toDOM() {

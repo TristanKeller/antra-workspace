@@ -1,6 +1,6 @@
 {
     "name": "obsidian-antra",
-    "version": "0.2.0",
+    "version": "0.3.0",
     "description": "Create dynamic template-based resources with wiki-style infoboxes for Obsidian.",
     "main": "main.js",
     "type": "module",

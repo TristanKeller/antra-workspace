@@ -22,7 +22,7 @@ export class InfoboxView extends ItemView {
         this.registerEvent(this.app.metadataCache.on('changed', () => this.refresh()));
     }
 
-    private async refresh() {
+    async refresh() {
         if (this.component) await unmount(this.component);
         this.component = null;
         this.contentEl.empty();

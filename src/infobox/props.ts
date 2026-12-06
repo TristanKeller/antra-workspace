@@ -19,6 +19,9 @@ export function createInfoboxProps(
     return {
         ...data,
         editable: options.editable ?? false,
+        groupByTemplate: service.plugin.settings.groupFrontmatterByTemplate,
+        showAssignedTemplateName:
+            service.plugin.settings.showAssignedTemplateName,
         onedit: options.editable
             ? (key: string, value: unknown) =>
                   void service.setProperty(data.path, key, value)
