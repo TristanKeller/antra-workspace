@@ -12,10 +12,6 @@ div {
 	container-name: page-sizer;
 }
 
-*.antra-hidden {
-	display: none !important;
-}
-
 .antra-infobox-host {
 	position: relative;
 	float: right;
