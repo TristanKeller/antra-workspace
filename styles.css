@@ -226,6 +226,11 @@ div {
 	text-decoration-line: var(--link-decoration-hover);
 }
 
+.antra-properties-group {
+	padding: var(--size-4-4);
+	
+}
+
 @container page-sizer (max-width: 600px) {
 	.antra-infobox-host {
 		width: min(380px, 100%);

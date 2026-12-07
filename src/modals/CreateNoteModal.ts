@@ -1,27 +1,36 @@
 import { App, Modal, Notice, Setting, SettingGroup, TFile } from 'obsidian';
-import { getCachedFrontmatter } from '../services/frontmatter';
 import type { TemplateProperty } from '../services/templates';
 
-type NoteType = 'note' | 'resource';
+type FileType = 'note' | 'resource';
+
+export interface CreateNoteModalSettings {
+	file: TFile;
+	fileType: FileType;
+	fileName: string;
+	templates: TFile[];
+	templatePath: string;
+}
 
 export class CreateNoteModal extends Modal {
-	private noteType: NoteType = 'note';
-	private templatePath: string;
-	private propertyValues: Record<string, unknown> = {};
+	private settings: CreateNoteModalSettings;
 
 	constructor(
 		app: App,
 		private file: TFile,
 		private templates: TFile[],
-		private getProperties: (template: TFile) => TemplateProperty[],
 		private onSubmit: (
-			template: TFile,
-			properties: Record<string, unknown>,
+			settings: CreateNoteModalSettings,
 		) => Promise<void>,
 		private onDismiss: () => void,
 	) {
 		super(app);
-		this.templatePath = templates[0]?.path ?? '';
+		this.settings = {
+			file: this.file,
+			fileType: 'note',
+			fileName: this.file.basename,
+			templates: this.templates,
+			templatePath: templates[0]?.path ?? '',
+		};
 	}
 
 	onOpen() {
@@ -30,10 +39,10 @@ export class CreateNoteModal extends Modal {
 		new Setting(this.contentEl)
             .setName('Name')
 			.addText(text => {
-				text.setValue(this.file.basename)
+				text.setValue(this.settings.fileName)
 					.setPlaceholder('Note name')
 					.onChange((value) => {
-						this.file.name = value;
+						this.settings.fileName = value;
 					}
 				);
 			});
@@ -52,9 +61,9 @@ export class CreateNoteModal extends Modal {
 						dropdown.addOption(option, option);
 					}
 					dropdown
-						.setValue(this.noteType)
+						.setValue(this.settings.fileType)
 						.onChange((value) => {
-							this.noteType = value as NoteType;
+							this.settings.fileType = value as FileType;
 							templateSetting?.settingEl.toggle(value === 'resource');
 						});
 				}
@@ -69,14 +78,14 @@ export class CreateNoteModal extends Modal {
 						dropdown.addOption(template.path, template.basename);
 					}
 					dropdown
-						.setValue(this.templatePath)
+						.setValue(this.settings.templatePath)
 						.onChange((value) => {
-							this.templatePath = value;
+							this.settings.templatePath = value;
 						});
 				});
 			
 			templateSetting = setting;
-            setting.settingEl.toggle(this.noteType === 'resource' && this.templates.length > 0);
+            setting.settingEl.toggle(this.settings.fileType === 'resource' && this.templates.length > 0);
 		});
 
 		new Setting(this.contentEl)
@@ -89,14 +98,13 @@ export class CreateNoteModal extends Modal {
 				button
 					.setButtonText('Save changes')
 					.setCta()
-					.setDisabled(this.templates.length === 0 || this.noteType !== 'resource')
 					.onClick(() => void this.submit()),
 			);
 	}
 
 	private async submit() {
 		const template = this.templates.find(
-			(item) => item.path === this.templatePath,
+			(item) => item.path === this.settings.templatePath,
 		);
 		if (!template) {
 			new Notice('Choose a template to create this resource.');
@@ -104,7 +112,7 @@ export class CreateNoteModal extends Modal {
 		}
 
 		try {
-			await this.onSubmit(template, this.propertyValues);
+			await this.onSubmit(this.settings);
 			this.close();
 		} catch (error) {
 			const message =

@@ -5,7 +5,7 @@ import { ImageSuggestModal } from '../modals/ImageSuggestModal';
 import { NoteSuggestModal } from '../modals/NoteSuggestModal';
 import { type Service } from '../types';
 import { InfoboxView, VIEW_TYPE } from '../infobox/InfoBoxView';
-import { getCachedFrontmatter, updateFrontmatter } from './frontmatter';
+import { getCachedFrontmatter, updateFrontmatter, type Frontmatter } from './frontmatter';
 
 const LINK_KEY: string = 'antra-template';
 const IMAGE_KEY = 'antra-image';
@@ -16,7 +16,6 @@ type InfoboxRow = {
 	frontmatterKey: Frontmatter;
 	isAssignedTemplate: boolean;
 };
-type Frontmatter = Record<string, unknown>;
 
 export type TemplateProperty = {
 	key: string;
@@ -153,16 +152,6 @@ export class TemplateService implements Service {
 			Object.assign(schema, categories[i]?.frontmatterKey);
 		}
 		return schema;
-	}
-
-	getTemplateProperties(template: TFile): TemplateProperty[] {
-		return Object.entries(this.flattenSchema(this.getSchema(template))).map(
-			([key, value]) => ({
-				key,
-				value,
-				kind: this.getKind(key, value),
-			}),
-		);
 	}
 
 	getTemplates(): TFile[] {
@@ -337,7 +326,6 @@ export class TemplateService implements Service {
 	async applyTemplateToNote(
 		resource: TFile,
 		template: TFile,
-		properties: Record<string, unknown>,
 	) {
 		const content = await this.plugin.app.vault.cachedRead(resource);
 		if (!content.trim()) {
@@ -349,7 +337,6 @@ export class TemplateService implements Service {
 
 		await updateFrontmatter(this.plugin.app, resource, (fm) => {
 			fm[LINK_KEY] = `[[${template.basename}]]`;
-			Object.assign(fm, properties);
 		});
 	}
 
