@@ -25,6 +25,7 @@ export class ModalService implements Service {
         this.pendingFiles = [];
         this.activeModal?.close();
         this.activeModal = null;
+        this.plugin.app.workspace.off('layout-ready', this.openNextModal);
     }
 
     private openNextModal() {
@@ -51,7 +52,7 @@ export class ModalService implements Service {
             () => {
                 this.activeModal = null;
                 this.openNextModal();
-            },
+            }
         );
         this.activeModal.open();
     }
